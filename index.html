@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowBot — Construtor de Chatbot</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #16181c;
+    --bg3: #1e2128;
+    --bg4: #262a33;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --accent-glow: rgba(108,99,255,0.25);
+    --text: #f0f0f3;
+    --text2: #9499a6;
+    --text3: #5a5f6e;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --transition: 0.18s cubic-bezier(.4,0,.2,1);
+    --shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+  }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 99px; }
+
+  /* ===== LAYOUT ===== */
+  #app {
+    display: grid;
+    grid-template-columns: 260px 1fr 340px;
+    grid-template-rows: 52px 1fr;
+    height: 100vh;
+    gap: 0;
+  }
+
+  /* ===== TOPBAR ===== */
+  #topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+  }
+
+  #topbar .logo {
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+  }
+
+  #topbar .logo svg { width: 22px; height: 22px; }
+
+  .bot-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 5px 12px;
+  }
+
+  .bot-name-wrap label {
+    font-size: 12px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  #bot-name-input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    width: 140px;
+  }
+
+  .top-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+
+  .top-btn:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+  .top-btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .top-btn.primary:hover { background: #7c73ff; box-shadow: 0 0 16px var(--accent-glow); }
+  .top-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* ===== SIDEBAR ===== */
+  #sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-header h3 {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  #add-block-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    line-height: 1;
+  }
+
+  #add-block-btn:hover { background: #7c73ff; box-shadow: 0 0 12px var(--accent-glow); }
+
+  #blocks-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .block-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: var(--transition);
+    border: 1px solid transparent;
+    margin-bottom: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .block-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: var(--transition);
+    border-radius: 99px;
+  }
+
+  .block-item:hover { background: var(--bg3); }
+  .block-item:hover::before { opacity: 0.5; }
+  .block-item.active { background: var(--bg4); border-color: var(--border2); }
+  .block-item.active::before { opacity: 1; }
+
+  .block-item.start-block .block-icon { background: rgba(52,211,153,0.15); color: var(--green); }
+
+  .block-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--bg4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    color: var(--accent2);
+  }
+
+  .block-info { flex: 1; min-width: 0; }
+
+  .block-id {
+    font-family: var(--font-head);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .block-preview {
+    font-size: 11px;
+    color: var(--text3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+
+  .block-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(52,211,153,0.12);
+    color: var(--green);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .block-delete {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+
+  .block-item:hover .block-delete { opacity: 1; }
+  .block-delete:hover { background: rgba(248,113,113,0.15); color: var(--red); }
+  .block-delete svg { width: 12px; height: 12px; }
+
+  /* ===== EDITOR ===== */
+  #editor {
+    background: var(--bg);
+    overflow-y: auto;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  #empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--text3);
+    text-align: center;
+  }
+
+  #empty-state svg { width: 48px; height: 48px; opacity: 0.3; }
+  #empty-state h2 { font-family: var(--font-head); font-size: 18px; color: var(--text2); }
+  #empty-state p { font-size: 13px; max-width: 240px; line-height: 1.6; }
+
+  #block-editor {
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+    animation: fadeUp 0.22s ease;
+  }
+
+  #block-editor.visible { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .editor-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  .editor-section-title {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .editor-section-title svg { width: 13px; height: 13px; color: var(--accent2); }
+
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .field-row:last-child { margin-bottom: 0; }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.3px;
+  }
+
+  .field-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: var(--transition);
+  }
+
+  .field-input:focus { border-color: var(--accent); background: var(--bg4); }
+  .field-input::placeholder { color: var(--text3); }
+
+  textarea.field-input {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.6;
+  }
+
+  .block-id-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .block-id-row .field-row { flex: 1; margin-bottom: 0; }
+
+  .start-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    transition: var(--transition);
+    white-space: nowrap;
+    height: 38px;
+  }
+
+  .start-toggle:hover { border-color: var(--border2); }
+  .start-toggle.active { border-color: var(--green); background: rgba(52,211,153,0.08); }
+  .start-toggle svg { width: 13px; height: 13px; }
+  .start-toggle span { font-size: 12px; font-weight: 500; color: var(--text2); }
+  .start-toggle.active span { color: var(--green); }
+
+  /* ===== BUTTONS SECTION ===== */
+  #buttons-container { display: flex; flex-direction: column; gap: 10px; }
+
+  .btn-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: fadeUp 0.18s ease;
+    position: relative;
+  }
+
+  .btn-card-row { display: flex; gap: 10px; }
+  .btn-card-row .field-row { flex: 1; margin-bottom: 0; }
+
+  .btn-remove {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+  }
+
+  .btn-remove:hover { background: rgba(248,113,113,0.15); color: var(--red); }
+  .btn-remove svg { width: 13px; height: 13px; }
+
+  #add-option-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border2);
+    background: none;
+    color: var(--accent2);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    width: 100%;
+  }
+
+  #add-option-btn:hover { background: rgba(108,99,255,0.07); border-color: var(--accent); }
+  #add-option-btn svg { width: 14px; height: 14px; }
+
+  /* ===== PREVIEW PANEL ===== */
+  #preview-panel {
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+
+  .preview-title {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  .preview-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--green);
+  }
+
+  .preview-status span.dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .preview-header-btns { display: flex; gap: 6px; margin-left: auto; }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+  }
+
+  .icon-btn:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  /* ===== CHAT AREA ===== */
+  .chat-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bot-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  .bot-info .bot-display-name {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .bot-info .bot-online {
+    font-size: 11px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bot-info .bot-online::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  #chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-area-wrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .chat-bg {
+    position: relative;
+  }
+
+  /* chat bubble */
+  .msg-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: msgIn 0.25s cubic-bezier(.4,0,.2,1);
+  }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-bot {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .msg-bot .avatar-sm {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .bubble-bot {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    border-radius: var(--radius-lg);
+    border-bottom-left-radius: 4px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text);
+    max-width: calc(100% - 40px);
+    word-break: break-word;
+  }
+
+  .bubble-user {
+    align-self: flex-end;
+    background: var(--accent);
+    border-radius: var(--radius-lg);
+    border-bottom-right-radius: 4px;
+    padding: 8px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #fff;
+    max-width: 80%;
+    word-break: break-word;
+  }
+
+  .typing-bubble {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    border-bottom-left-radius: 4px;
+    padding: 12px 16px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .typing-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    animation: typingAnim 1.2s ease-in-out infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingAnim {
+    0%, 100% { transform: translateY(0); opacity: 0.4; }
+    50% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  .options-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 34px;
+    animation: msgIn 0.25s cubic-bezier(.4,0,.2,1);
+  }
+
+  .opt-btn {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 9px 14px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent2);
+    cursor: pointer;
+    text-align: left;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .opt-btn::after {
+    content: '→';
+    margin-left: auto;
+    opacity: 0.4;
+    transition: var(--transition);
+  }
+
+  .opt-btn:hover { background: rgba(108,99,255,0.12); border-color: var(--accent); color: var(--text); }
+  .opt-btn:hover::after { opacity: 1; transform: translateX(2px); }
+  .opt-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .chat-end-msg {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    padding: 8px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  /* ===== MODAL ===== */
+  #modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    animation: fadeOverlay 0.15s ease;
+  }
+
+  @keyframes fadeOverlay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  #modal-overlay.visible { display: flex; }
+
+  #modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    width: min(760px, 92vw);
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: modalIn 0.2s cubic-bezier(.4,0,.2,1);
+    box-shadow: var(--shadow);
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.94) translateY(12px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .modal-header h2 {
+    font-family: var(--font-head);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .modal-header p { font-size: 12px; color: var(--text3); }
+
+  #modal-close {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+
+  #modal-close:hover { background: var(--bg4); color: var(--text); }
+  #modal-close svg { width: 14px; height: 14px; }
+
+  #export-code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: #a9b1c6;
+    overflow-y: auto;
+    flex: 1;
+    white-space: pre;
+    line-height: 1.6;
+    max-height: 420px;
+    tab-size: 2;
+  }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    z-index: 9999;
+    transition: transform 0.25s cubic-bezier(.4,0,.2,1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow);
+    pointer-events: none;
+  }
+
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast svg { width: 14px; height: 14px; color: var(--green); }
+
+  /* ===== JSON VIEWER ===== */
+  #json-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  #json-modal-overlay.visible { display: flex; }
+
+  #json-modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    width: min(600px, 92vw);
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow);
+    animation: modalIn 0.2s cubic-bezier(.4,0,.2,1);
+  }
+
+  #json-code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    color: #a9b1c6;
+    overflow-y: auto;
+    flex: 1;
+    white-space: pre;
+    line-height: 1.7;
+    max-height: 420px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+
+  /* --- Tablet (≤ 960px): esconde preview, sidebar menor --- */
+  @media (max-width: 960px) {
+    #app { grid-template-columns: 230px 1fr; }
+    #preview-panel { display: none; }
+    .bot-name-wrap label { display: none; }
+    #bot-name-input { width: 110px; }
+  }
+
+  /* --- Small tablet (≤ 720px): sidebar some, aparece como drawer --- */
+  @media (max-width: 720px) {
+    #app {
+      grid-template-columns: 1fr;
+      grid-template-rows: 52px 1fr 56px;
+    }
+
+    #topbar {
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    /* Esconde botões de texto no topbar, mantém só ícones */
+    .top-btn span { display: none; }
+    .top-btn { padding: 6px 9px; gap: 0; min-width: 34px; justify-content: center; }
+    .top-btn.primary { padding: 6px 9px; }
+    .bot-name-wrap { padding: 5px 9px; }
+    #bot-name-input { width: 90px; font-size: 12px; }
+
+    /* Sidebar vira drawer lateral */
+    #sidebar {
+      position: fixed;
+      top: 52px; left: 0; bottom: 56px;
+      width: 280px;
+      z-index: 200;
+      transform: translateX(-100%);
+      transition: transform 0.25s cubic-bezier(.4,0,.2,1);
+      box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+    }
+    #sidebar.drawer-open { transform: translateX(0); }
+
+    /* Overlay escuro quando drawer aberto */
+    #drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      top: 52px; bottom: 56px;
+      background: rgba(0,0,0,0.6);
+      z-index: 199;
+      backdrop-filter: blur(2px);
+    }
+    #drawer-overlay.visible { display: block; }
+
+    /* Editor ocupa tudo */
+    #editor {
+      padding: 16px;
+      grid-column: 1;
+    }
+
+    /* Preview panel como sheet deslizante de baixo */
+    #preview-panel {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      top: 52px;
+      z-index: 210;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+      border-left: none;
+      border-top: 1px solid var(--border2);
+    }
+    #preview-panel.sheet-open { transform: translateY(0); }
+
+    /* Bottom navigation bar */
+    #bottom-nav {
+      display: flex;
+      grid-column: 1;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      z-index: 300;
+    }
+
+    .bnav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--text3);
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 4px;
+      transition: var(--transition);
+      position: relative;
+    }
+    .bnav-btn svg { width: 19px; height: 19px; }
+    .bnav-btn.active { color: var(--accent2); }
+    .bnav-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 20%; right: 20%;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 0 0 3px 3px;
+    }
+    .bnav-btn .bnav-badge {
+      position: absolute;
+      top: 6px; right: calc(50% - 16px);
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 1.5px solid var(--bg2);
+    }
+  }
+
+  /* --- Mobile (≤ 420px): ajustes finos --- */
+  @media (max-width: 420px) {
+    .bot-name-wrap { display: none; }
+    #topbar .logo span { display: none; }
+    #topbar { gap: 6px; }
+    .top-btn { padding: 6px 8px; }
+    .editor-section { padding: 14px; }
+    .btn-card-row { flex-direction: column; }
+    #bots-modal { padding: 18px; }
+    .bots-toolbar { flex-direction: column; }
+  }
+
+  /* ===== INLINE DELETE CONFIRM ===== */
+  .delete-confirm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: var(--radius);
+    margin: 4px 8px;
+    animation: fadeUp 0.15s ease;
+  }
+  .delete-confirm span {
+    font-size: 11px;
+    color: var(--red);
+    flex: 1;
+  }
+  .del-yes, .del-no {
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: none;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .del-yes { background: var(--red); color: #fff; }
+  .del-yes:hover { background: #ef4444; }
+  .del-no { background: var(--bg4); color: var(--text2); }
+  .del-no:hover { background: var(--bg3); color: var(--text); }
+
+  /* ===== EMPTY BLOCKS ===== */
+  .empty-btns {
+    text-align: center;
+    padding: 20px;
+    color: var(--text3);
+    font-size: 12px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+
+  /* ===== BOT MANAGER MODAL ===== */
+  #bots-modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); z-index: 999;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  #bots-modal-overlay.visible { display: flex; }
+  #bots-modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius-xl); padding: 28px;
+    width: min(560px, 94vw); max-height: 85vh;
+    display: flex; flex-direction: column; gap: 16px;
+    box-shadow: var(--shadow); animation: modalIn 0.2s cubic-bezier(.4,0,.2,1);
+  }
+  .bots-toolbar { display: flex; gap: 8px; }
+  #bots-list-container {
+    display: flex; flex-direction: column; gap: 8px;
+    overflow-y: auto; max-height: 380px; flex: 1;
+  }
+  .bot-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    transition: var(--transition); cursor: pointer;
+  }
+  .bot-row:hover { border-color: var(--border2); background: var(--bg4); }
+  .bot-row.active-bot { border-color: var(--accent); background: rgba(108,99,255,0.08); }
+  .bot-row-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .bot-row.active-bot .bot-row-icon { box-shadow: 0 0 12px var(--accent-glow); }
+  .bot-row-info { flex: 1; min-width: 0; }
+  .bot-row-name {
+    font-family: var(--font-head); font-size: 13px; font-weight: 700;
+    color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bot-row-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .bot-row-badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 5px;
+    background: rgba(108,99,255,0.15); color: var(--accent2); font-weight: 600;
+  }
+  .bot-row-actions { display: flex; gap: 5px; }
+  .bot-action-btn {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--bg4); border: 1px solid var(--border);
+    color: var(--text3); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition);
+  }
+  .bot-action-btn:hover { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+  .bot-action-btn.danger:hover { background: rgba(248,113,113,0.15); color: var(--red); border-color: rgba(248,113,113,0.3); }
+  .bot-action-btn svg { width: 12px; height: 12px; }
+  .storage-info {
+    display: flex; align-items: center; gap: 7px;
+    padding: 10px 12px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    font-size: 11px; color: var(--text3);
+  }
+  .empty-bots { text-align: center; padding: 32px; color: var(--text3); font-size: 13px; }
+
+  .btn-type-toggle {
+    display: flex;
+    gap: 4px;
+    background: var(--bg4);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 10px;
+  }
+
+  .btn-type-opt {
+    flex: 1;
+    padding: 5px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text3);
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .btn-type-opt svg { width: 11px; height: 11px; }
+  .btn-type-opt.active { background: var(--bg2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  .btn-type-opt.active.link-type { color: #38bdf8; }
+
+  .url-field { display: none; }
+  .url-field.visible { display: flex; flex-direction: column; gap: 6px; }
+
+  .opt-btn.is-link::after { content: '↗'; }
+  .opt-btn.is-link { color: #38bdf8; border-color: rgba(56,189,248,0.3); }
+  .opt-btn.is-link:hover { background: rgba(56,189,248,0.08); border-color: #38bdf8; }
+
+  /* Helper */
+  .flex-center { display: flex; align-items: center; justify-content: center; }
+  .gap-8 { gap: 8px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== TOPBAR ===== -->
+  <header id="topbar">
+    <button class="top-btn" id="menu-btn" style="display:none" title="Abrir blocos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6" x2="21" y2="6" stroke-linecap="round"/>
+        <line x1="3" y1="12" x2="21" y2="12" stroke-linecap="round"/>
+        <line x1="3" y1="18" x2="21" y2="18" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        <path d="M8 10h8M8 14h4" stroke-linecap="round"/>
+      </svg>
+      <span>FlowBot</span>
+    </div>
+
+    <div class="bot-name-wrap">
+      <label>Nome do bot:</label>
+      <input type="text" id="bot-name-input" value="Meu Assistente" placeholder="Nome do chatbot" />
+    </div>
+
+    <button class="top-btn" id="bots-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+      Meus Bots
+    </button>
+
+    <button class="top-btn" id="json-view-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+      </svg>
+      Ver JSON
+    </button>
+
+    <button class="top-btn primary" id="export-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Exportar Chatbot
+    </button>
+  </header>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h3>Blocos</h3>
+      <button id="add-block-btn" title="Adicionar bloco">+</button>
+    </div>
+    <div id="blocks-list"></div>
+  </aside>
+
+  <!-- ===== EDITOR ===== -->
+  <main id="editor">
+    <div id="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <path d="M9 12h6M12 9v6" stroke-linecap="round"/>
+      </svg>
+      <h2>Nenhum bloco selecionado</h2>
+      <p>Crie um bloco na barra lateral para começar a construir seu chatbot.</p>
+    </div>
+
+    <div id="block-editor">
+
+      <!-- Block identity -->
+      <div class="editor-section">
+        <div class="editor-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <path d="M3 9h18M9 21V9" stroke-linecap="round"/>
+          </svg>
+          Identidade do bloco
+        </div>
+
+        <div class="block-id-row">
+          <div class="field-row">
+            <label class="field-label">ID único do bloco</label>
+            <input type="text" class="field-input" id="edit-block-id" placeholder="ex: inicio, sobre, precos" />
+          </div>
+          <button class="start-toggle" id="start-toggle" title="Definir como bloco inicial">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <span>Início</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Message -->
+      <div class="editor-section">
+        <div class="editor-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          Mensagem do bot
+        </div>
+        <div class="field-row">
+          <label class="field-label">Texto que o bot vai dizer</label>
+          <textarea class="field-input" id="edit-block-msg" placeholder="Ex: Olá! Como posso te ajudar hoje?"></textarea>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="editor-section">
+        <div class="editor-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="10" rx="3"/>
+            <path d="M7 12h10M12 9v6" stroke-linecap="round"/>
+          </svg>
+          Botões de resposta
+        </div>
+
+        <div id="buttons-container"></div>
+
+        <button id="add-option-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/>
+          </svg>
+          Adicionar botão
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===== PREVIEW PANEL ===== -->
+  <aside id="preview-panel">
+    <div class="preview-header">
+      <span class="preview-title">Preview</span>
+      <div class="preview-status">
+        <span class="dot"></span>
+        ao vivo
+      </div>
+      <div class="preview-header-btns">
+        <button class="icon-btn" id="restart-btn" title="Reiniciar conversa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 .49-4.96"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="chat-area-wrap">
+      <div class="chat-topbar">
+        <div class="bot-avatar">🤖</div>
+        <div class="bot-info">
+          <div class="bot-display-name" id="chat-bot-name">Meu Assistente</div>
+          <div class="bot-online">online</div>
+        </div>
+      </div>
+      <div id="chat-messages"></div>
+    </div>
+  </aside>
+
+</div><!-- #app -->
+
+<!-- ===== DRAWER OVERLAY (mobile) ===== -->
+<div id="drawer-overlay"></div>
+
+<!-- ===== BOTTOM NAV (mobile only) ===== -->
+<nav id="bottom-nav" style="display:none">
+  <button class="bnav-btn active" id="bnav-blocks" data-panel="blocks">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="3" y="3" width="18" height="18" rx="3"/>
+      <path d="M3 9h18M9 21V9" stroke-linecap="round"/>
+    </svg>
+    Blocos
+  </button>
+  <button class="bnav-btn" id="bnav-editor" data-panel="editor">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+    </svg>
+    Editor
+  </button>
+  <button class="bnav-btn" id="bnav-preview" data-panel="preview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+    Preview
+  </button>
+  <button class="bnav-btn" id="bnav-export" data-panel="export">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Exportar
+  </button>
+</nav>
+
+<!-- ===== EXPORT MODAL ===== -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div class="modal-header">
+      <div>
+        <h2>Chatbot exportado</h2>
+        <p>Copie ou baixe o arquivo HTML com o chatbot pronto para usar.</p>
+      </div>
+      <button id="modal-close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <pre id="export-code"></pre>
+    <div class="modal-actions">
+      <button class="top-btn" id="copy-code-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copiar código
+      </button>
+      <button class="top-btn primary" id="download-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Baixar HTML
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JSON MODAL ===== -->
+<div id="json-modal-overlay">
+  <div id="json-modal">
+    <div class="modal-header">
+      <div>
+        <h2>Estrutura JSON</h2>
+        <p>Dados do chatbot em tempo real.</p>
+      </div>
+      <button id="json-modal-close" class="icon-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <pre id="json-code"></pre>
+    <div class="modal-actions">
+      <button class="top-btn" id="copy-json-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copiar JSON
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BOT MANAGER MODAL ===== -->
+<div id="bots-modal-overlay">
+  <div id="bots-modal">
+    <div class="modal-header">
+      <div>
+        <h2>Meus Bots</h2>
+        <p>Gerencie todos os seus chatbots salvos no dispositivo.</p>
+      </div>
+      <button id="bots-modal-close" class="icon-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="bots-toolbar">
+      <button class="top-btn primary" id="new-bot-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/>
+        </svg>
+        Novo bot
+      </button>
+      <label class="top-btn" style="cursor:pointer" title="Importar bot de arquivo JSON">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Importar JSON
+        <input type="file" id="import-json-input" accept=".json" style="display:none" />
+      </label>
+    </div>
+
+    <div id="bots-list-container"></div>
+
+    <div class="storage-info" id="storage-info">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;flex-shrink:0">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/>
+      </svg>
+      <span id="storage-info-text">Carregando info de armazenamento...</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+  <span id="toast-msg">Salvo!</span>
+</div>
+
+<script>
+/* ============================================================
+   FlowBot — Construtor Visual de Chatbot
+   Sem frameworks. localStorage. Exportação HTML completa.
+   ============================================================ */
+
+// ===== ESTADO =====
+let bot = {};
+let startBlock = '';
+let botName = 'Meu Assistente';
+let currentBlockId = null;
+let saveTimeout = null;
+let activeBotId = null; // ID do bot ativo no IndexedDB
+
+// ===== DOM REFS =====
+const $blocksList = document.getElementById('blocks-list');
+const $emptyState = document.getElementById('empty-state');
+const $blockEditor = document.getElementById('block-editor');
+const $editId = document.getElementById('edit-block-id');
+const $editMsg = document.getElementById('edit-block-msg');
+const $buttonsContainer = document.getElementById('buttons-container');
+const $startToggle = document.getElementById('start-toggle');
+const $chatMessages = document.getElementById('chat-messages');
+const $chatBotName = document.getElementById('chat-bot-name');
+const $botNameInput = document.getElementById('bot-name-input');
+const $toast = document.getElementById('toast');
+const $toastMsg = document.getElementById('toast-msg');
+
+/* ============================================================
+   STORAGE — IndexedDB (principal) + localStorage (fallback/cache)
+   DB: flowbot_db  |  Store: bots
+   Cada registro: { id, name, startBlock, blocks, updatedAt }
+   ============================================================ */
+
+const DB_NAME = 'flowbot_db';
+const DB_VERSION = 1;
+const STORE = 'bots';
+const LS_ACTIVE = 'flowbot_active_id';
+const LS_CACHE  = 'flowbot_cache';
+
+let db = null; // instância do IDBDatabase
+
+// Abre (ou cria) o banco
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (db) return resolve(db);
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        const store = d.createObjectStore(STORE, { keyPath: 'id' });
+        store.createIndex('updatedAt', 'updatedAt');
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror   = (e) => reject(e.target.error);
+  });
+}
+
+// Salva um bot no IndexedDB
+async function idbSave(record) {
+  const d = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+// Lê um bot pelo id
+async function idbGet(id) {
+  const d = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = d.transaction(STORE).objectStore(STORE).get(id);
+    req.onsuccess = (e) => resolve(e.target.result || null);
+    req.onerror   = (e) => reject(e.target.error);
+  });
+}
+
+// Lista todos os bots (ordenados por updatedAt desc)
+async function idbList() {
+  const d = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = d.transaction(STORE).objectStore(STORE).getAll();
+    req.onsuccess = (e) => {
+      const all = e.target.result || [];
+      all.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      resolve(all);
+    };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+// Deleta um bot
+async function idbDelete(id) {
+  const d = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+// Monta o objeto de registro para salvar
+function buildRecord() {
+  return {
+    id: activeBotId,
+    name: botName,
+    startBlock,
+    blocks: bot,
+    updatedAt: Date.now()
+  };
+}
+
+// Escreve no localStorage como cache rápido
+function lsWriteCache() {
+  try {
+    localStorage.setItem(LS_ACTIVE, activeBotId);
+    localStorage.setItem(LS_CACHE, JSON.stringify(buildRecord()));
+  } catch(e) { /* quota excedida — ignora */ }
+}
+
+// Lê cache do localStorage
+function lsReadCache() {
+  try {
+    const raw = localStorage.getItem(LS_CACHE);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+
+// Salva (IndexedDB + localStorage cache)
+function saveToStorage() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async () => {
+    try {
+      await idbSave(buildRecord());
+      lsWriteCache();
+      showToast('💾 Salvo automaticamente');
+    } catch(e) {
+      // IndexedDB falhou — tenta só localStorage
+      lsWriteCache();
+      showToast('⚠️ Salvo localmente (fallback)');
+    }
+  }, 600);
+}
+
+// Carrega um registro no estado global
+function applyRecord(rec) {
+  bot        = rec.blocks     || {};
+  startBlock = rec.startBlock || '';
+  botName    = rec.name       || 'Meu Assistente';
+  activeBotId = rec.id;
+  $botNameInput.value     = botName;
+  $chatBotName.textContent = botName;
+}
+
+// Cria um bot exemplo
+function exampleBlocks() {
+  return {
+    inicio: {
+      mensagem: 'Olá! 👋 Sou seu assistente virtual. Como posso te ajudar?',
+      opcoes: [
+        { texto: '💰 Ver preços', proximo: 'precos' },
+        { texto: '📞 Falar com suporte', proximo: 'suporte' }
+      ]
+    },
+    precos: {
+      mensagem: 'Nossos planos começam a partir de R$ 49/mês. Qual plano te interessa?',
+      opcoes: [
+        { texto: '🥉 Plano Básico', proximo: 'basico' },
+        { texto: '🥇 Plano Pro', proximo: 'pro' },
+        { texto: '↩ Voltar', proximo: 'inicio' }
+      ]
+    },
+    suporte: {
+      mensagem: 'Nosso suporte é de seg–sex, 9h–18h. Como prefere falar conosco?',
+      opcoes: [
+        { texto: '✉️ E-mail', proximo: 'email' },
+        { texto: '💬 WhatsApp', proximo: 'whatsapp' },
+        { texto: '↩ Voltar', proximo: 'inicio' }
+      ]
+    },
+    basico: {
+      mensagem: 'Plano Básico: 5 usuários, 10 GB, suporte e-mail. R$ 49/mês.',
+      opcoes: [{ texto: '✅ Assinar', proximo: 'fim' }, { texto: '↩ Outros planos', proximo: 'precos' }]
+    },
+    pro: {
+      mensagem: 'Plano Pro: usuários ilimitados, 100 GB, suporte prioritário + API. R$ 149/mês.',
+      opcoes: [{ texto: '✅ Assinar', proximo: 'fim' }, { texto: '↩ Outros planos', proximo: 'precos' }]
+    },
+    email: {
+      mensagem: 'Envie para suporte@empresa.com.br. Respondemos em até 24h.',
+      opcoes: [{ texto: '↩ Início', proximo: 'inicio' }]
+    },
+    whatsapp: {
+      mensagem: 'WhatsApp: (11) 98888-8888. Seg–Sex 9h–18h.',
+      opcoes: [{ texto: '↩ Início', proximo: 'inicio' }]
+    },
+    fim: {
+      mensagem: 'Ótima escolha! 🎉 Em breve um especialista entrará em contato.',
+      opcoes: [{ texto: '↩ Início', proximo: 'inicio' }]
+    }
+  };
+}
+
+// ===== INIT =====
+async function init() {
+  await loadFromStorage();
+  renderSidebar();
+  renderPreview();
+  bindEvents();
+  renderBotSelector();
+}
+
+async function loadFromStorage() {
+  try {
+    await openDB();
+
+    // Tenta carregar o bot ativo salvo
+    const savedId = localStorage.getItem(LS_ACTIVE);
+    let rec = null;
+
+    if (savedId) rec = await idbGet(savedId);
+
+    // Se não achou no IDB, tenta cache do localStorage
+    if (!rec) rec = lsReadCache();
+
+    // Se ainda não tem nada, verifica se existe algum bot no IDB
+    if (!rec) {
+      const all = await idbList();
+      if (all.length > 0) rec = all[0];
+    }
+
+    if (rec) {
+      applyRecord(rec);
+    } else {
+      // Primeira vez: cria bot exemplo
+      activeBotId = 'bot_' + Date.now();
+      bot         = exampleBlocks();
+      startBlock  = 'inicio';
+      botName     = 'Meu Assistente';
+      $botNameInput.value      = botName;
+      $chatBotName.textContent = botName;
+      await idbSave(buildRecord());
+      lsWriteCache();
+    }
+  } catch(e) {
+    // IndexedDB bloqueado (modo privado Safari etc.) — usa só localStorage
+    const cache = lsReadCache();
+    if (cache) {
+      applyRecord(cache);
+    } else {
+      activeBotId = 'bot_local';
+      bot         = exampleBlocks();
+      startBlock  = 'inicio';
+      botName     = 'Meu Assistente';
+      $botNameInput.value      = botName;
+      $chatBotName.textContent = botName;
+      lsWriteCache();
+    }
+  }
+}
+
+/* ============================================================
+   BOT MANAGER — criar, trocar, deletar, exportar/importar bots
+   ============================================================ */
+
+async function renderBotSelector() {
+  const overlay = document.getElementById('bots-modal-overlay');
+  if (!overlay.classList.contains('visible')) return;
+
+  const container = document.getElementById('bots-list-container');
+  container.innerHTML = '<div class="empty-bots">Carregando...</div>';
+
+  let bots = [];
+  try { bots = await idbList(); } catch(e) {
+    // fallback: só mostra o bot atual
+    bots = [buildRecord()];
+  }
+
+  if (bots.length === 0) {
+    container.innerHTML = '<div class="empty-bots">Nenhum bot salvo ainda.</div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  bots.forEach(rec => {
+    const isActive = rec.id === activeBotId;
+    const blockCount = Object.keys(rec.blocks || {}).length;
+    const date = rec.updatedAt ? new Date(rec.updatedAt).toLocaleDateString('pt-BR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
+
+    const row = document.createElement('div');
+    row.className = 'bot-row' + (isActive ? ' active-bot' : '');
+
+    row.innerHTML = `
+      <div class="bot-row-icon">🤖</div>
+      <div class="bot-row-info">
+        <div class="bot-row-name">${escHtml(rec.name || 'Sem nome')}</div>
+        <div class="bot-row-meta">${blockCount} bloco${blockCount !== 1 ? 's' : ''} · atualizado ${date}</div>
+      </div>
+      ${isActive ? '<span class="bot-row-badge">ativo</span>' : ''}
+      <div class="bot-row-actions">
+        <button class="bot-action-btn" data-action="export" data-id="${escHtml(rec.id)}" title="Exportar JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        ${!isActive ? `<button class="bot-action-btn danger" data-action="delete" data-id="${escHtml(rec.id)}" data-name="${escHtml(rec.name)}" title="Excluir bot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          </svg>
+        </button>` : ''}
+      </div>
+    `;
+
+    // Click on row = switch bot (if not active)
+    row.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.bot-action-btn');
+      if (btn) {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        if (action === 'export') await exportBotJson(id);
+        if (action === 'delete') await deleteBotFromManager(id, btn.dataset.name, row);
+        return;
+      }
+      if (!isActive) await switchBot(rec.id);
+    });
+
+    container.appendChild(row);
+  });
+
+  // Storage info
+  updateStorageInfo(bots);
+}
+
+function updateStorageInfo(bots) {
+  const infoEl = document.getElementById('storage-info-text');
+  if (!infoEl) return;
+  const total = bots.length;
+  const bytes = new Blob([JSON.stringify(bots)]).size;
+  const kb = (bytes / 1024).toFixed(1);
+  infoEl.textContent = `${total} bot${total !== 1 ? 's' : ''} · ~${kb} KB usado · IndexedDB + localStorage`;
+}
+
+async function switchBot(id) {
+  // Save current state first
+  if (currentBlockId) saveCurrentBlock();
+  clearTimeout(saveTimeout);
+  try { await idbSave(buildRecord()); } catch(e) {}
+
+  // Load new bot
+  let rec = null;
+  try { rec = await idbGet(id); } catch(e) {}
+  if (!rec) { showToast('Bot não encontrado'); return; }
+
+  applyRecord(rec);
+  localStorage.setItem(LS_ACTIVE, id);
+  lsWriteCache();
+
+  // Reset editor
+  currentBlockId = null;
+  $blockEditor.classList.remove('visible');
+  $emptyState.style.display = '';
+
+  renderSidebar();
+  renderPreview();
+  document.getElementById('bots-modal-overlay').classList.remove('visible');
+  showToast(`✅ Trocado para "${rec.name}"`);
+}
+
+async function createNewBot() {
+  const name = prompt('Nome do novo bot:');
+  if (!name || !name.trim()) return;
+
+  // Save current first
+  if (currentBlockId) saveCurrentBlock();
+  clearTimeout(saveTimeout);
+  try { await idbSave(buildRecord()); } catch(e) {}
+
+  // New bot
+  activeBotId = 'bot_' + Date.now();
+  bot         = {};
+  startBlock  = '';
+  botName     = name.trim();
+  $botNameInput.value      = botName;
+  $chatBotName.textContent = botName;
+  currentBlockId = null;
+
+  try { await idbSave(buildRecord()); } catch(e) {}
+  lsWriteCache();
+
+  $blockEditor.classList.remove('visible');
+  $emptyState.style.display = '';
+  renderSidebar();
+  renderPreview();
+  renderBotSelector();
+  showToast(`🆕 Bot "${botName}" criado`);
+}
+
+async function exportBotJson(id) {
+  let rec = null;
+  try { rec = await idbGet(id); } catch(e) {}
+  if (!rec) rec = buildRecord();
+  const blob = new Blob([JSON.stringify(rec, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (rec.name || 'bot').replace(/\s+/g, '-').toLowerCase() + '.json';
+  a.click();
+  showToast('📥 JSON exportado');
+}
+
+async function importBotJson(file) {
+  try {
+    const text = await file.text();
+    const rec = JSON.parse(text);
+    if (!rec.blocks || typeof rec.blocks !== 'object') throw new Error('Formato inválido');
+
+    // Save current first
+    if (currentBlockId) saveCurrentBlock();
+    clearTimeout(saveTimeout);
+    try { await idbSave(buildRecord()); } catch(e) {}
+
+    // Assign new id to avoid collision
+    rec.id = 'bot_' + Date.now();
+    rec.updatedAt = Date.now();
+
+    await idbSave(rec);
+    applyRecord(rec);
+    lsWriteCache();
+
+    currentBlockId = null;
+    $blockEditor.classList.remove('visible');
+    $emptyState.style.display = '';
+    renderSidebar();
+    renderPreview();
+    renderBotSelector();
+    showToast(`📂 Bot "${rec.name}" importado`);
+  } catch(e) {
+    showToast('❌ Arquivo JSON inválido');
+  }
+}
+
+async function deleteBotFromManager(id, name, rowEl) {
+  // Inline confirm inside the row
+  const existing = rowEl.parentElement.querySelector('.delete-confirm');
+  if (existing) existing.remove();
+
+  const confirmEl = document.createElement('div');
+  confirmEl.className = 'delete-confirm';
+  confirmEl.innerHTML = `
+    <span>Excluir bot "${name}"? Isso é permanente.</span>
+    <button class="del-no">Cancelar</button>
+    <button class="del-yes">Excluir</button>
+  `;
+  rowEl.after(confirmEl);
+
+  confirmEl.querySelector('.del-no').addEventListener('click', (e) => {
+    e.stopPropagation(); confirmEl.remove();
+  });
+  confirmEl.querySelector('.del-yes').addEventListener('click', async (e) => {
+    e.stopPropagation();
+    confirmEl.remove();
+    try { await idbDelete(id); } catch(err) {}
+    showToast(`🗑️ Bot "${name}" excluído`);
+    renderBotSelector();
+  });
+}
+function renderSidebar() {
+  $blocksList.innerHTML = '';
+  const ids = Object.keys(bot);
+
+  if (ids.length === 0) {
+    $blocksList.innerHTML = '<div class="empty-btns">Nenhum bloco criado</div>';
+    return;
+  }
+
+  ids.forEach(id => {
+    const block = bot[id];
+    const isStart = id === startBlock;
+    const item = document.createElement('div');
+    item.className = 'block-item' + (id === currentBlockId ? ' active' : '') + (isStart ? ' start-block' : '');
+    item.dataset.id = id;
+
+    item.innerHTML = `
+      <div class="block-icon">${isStart ? '▶' : '◻'}</div>
+      <div class="block-info">
+        <div class="block-id">${escHtml(id)}</div>
+        <div class="block-preview">${escHtml(block.mensagem || 'Sem mensagem')}</div>
+      </div>
+      ${isStart ? '<span class="block-badge">início</span>' : ''}
+      ${!isStart ? `<button class="block-delete" data-del="${escHtml(id)}" title="Excluir bloco">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6M14 11v6M9 6V4h6v2"/>
+        </svg>
+      </button>` : ''}
+    `;
+
+    let deletingThisItem = false;
+
+    item.addEventListener('click', () => {
+      if (deletingThisItem) return;
+      selectBlock(id);
+      // No mobile: fecha o drawer e vai pro editor
+      if (typeof setActiveMobilePanel === 'function' && isMobile()) {
+        setTimeout(() => setActiveMobilePanel('editor'), 60);
+      }
+    });
+
+    const delBtn = item.querySelector('.block-delete');
+    if (delBtn) {
+      delBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        deletingThisItem = true;
+        deleteBlock(id);
+      });
+    }
+
+    $blocksList.appendChild(item);
+  });
+}
+
+// ===== SELECT / EDIT BLOCK =====
+function selectBlock(id) {
+  if (currentBlockId) saveCurrentBlock();
+  currentBlockId = id;
+
+  $emptyState.style.display = 'none';
+  $blockEditor.classList.add('visible');
+
+  const block = bot[id];
+
+  $editId.value = id;
+  $editMsg.value = block.mensagem || '';
+
+  if (id === startBlock) {
+    $startToggle.classList.add('active');
+  } else {
+    $startToggle.classList.remove('active');
+  }
+
+  renderButtonsEditor(block.opcoes || []);
+  renderSidebar();
+}
+
+function saveCurrentBlock() {
+  if (!currentBlockId) return;
+  const newId = $editId.value.trim().replace(/\s+/g, '_').toLowerCase();
+  const msg = $editMsg.value.trim();
+
+  if (!newId) return;
+
+  const opcoes = collectButtons();
+
+  if (newId !== currentBlockId) {
+    // Renomear referências
+    Object.keys(bot).forEach(bid => {
+      bot[bid].opcoes.forEach(op => {
+        if (op.proximo === currentBlockId) op.proximo = newId;
+      });
+    });
+    if (startBlock === currentBlockId) startBlock = newId;
+    delete bot[currentBlockId];
+    currentBlockId = newId;
+  }
+
+  bot[currentBlockId] = { mensagem: msg, opcoes };
+  saveToStorage();
+  renderSidebar();
+}
+
+// ===== BUTTONS EDITOR =====
+function renderButtonsEditor(opcoes) {
+  $buttonsContainer.innerHTML = '';
+
+  if (opcoes.length === 0) {
+    $buttonsContainer.innerHTML = '<div class="empty-btns">Nenhum botão adicionado ainda</div>';
+    return;
+  }
+
+  opcoes.forEach((op, idx) => {
+    addButtonCard(op.texto, op.proximo || '', idx, op.url || '', op.url ? 'link' : 'block');
+  });
+}
+
+function addButtonCard(texto = '', proximo = '', idx = null, url = '', tipo = '') {
+  const empty = $buttonsContainer.querySelector('.empty-btns');
+  if (empty) empty.remove();
+
+  // Detect type: if url is set, it's a link; otherwise block
+  const isLink = tipo === 'link' || (url && !proximo);
+  const card = document.createElement('div');
+  card.className = 'btn-card';
+  card.dataset.idx = idx !== null ? idx : $buttonsContainer.querySelectorAll('.btn-card').length;
+
+  const blockIds = Object.keys(bot).filter(id => id !== currentBlockId);
+  const options = blockIds.map(id => `<option value="${escHtml(id)}" ${id === proximo ? 'selected' : ''}>${escHtml(id)}</option>`).join('');
+
+  card.innerHTML = `
+    <button class="btn-remove" title="Remover botão">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+
+    <div class="btn-type-toggle">
+      <button class="btn-type-opt${!isLink ? ' active' : ''}" data-type="block">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <path d="M3 9h18M9 21V9" stroke-linecap="round"/>
+        </svg>
+        Ir para bloco
+      </button>
+      <button class="btn-type-opt link-type${isLink ? ' active' : ''}" data-type="link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Abrir site
+      </button>
+    </div>
+
+    <div class="btn-card-row">
+      <div class="field-row" style="margin-bottom:0">
+        <label class="field-label">Texto do botão</label>
+        <input type="text" class="field-input btn-text" value="${escHtml(texto)}" placeholder="Ex: Ver preços" />
+      </div>
+    </div>
+
+    <div class="field-row dest-field${isLink ? '' : ' visible'}" style="margin-bottom:0; ${isLink ? 'display:none' : ''}">
+      <label class="field-label">Leva para o bloco</label>
+      <select class="field-input btn-dest">
+        <option value="">— selecione —</option>
+        ${options}
+      </select>
+    </div>
+
+    <div class="url-field${isLink ? ' visible' : ''}" style="${isLink ? '' : 'display:none'}">
+      <label class="field-label">URL do site (ex: https://meusite.com)</label>
+      <input type="url" class="field-input btn-url" value="${escHtml(url)}" placeholder="https://..." />
+    </div>
+  `;
+
+  // Type toggle
+  card.querySelectorAll('.btn-type-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      card.querySelectorAll('.btn-type-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const t = btn.dataset.type;
+      const destField = card.querySelector('.dest-field');
+      const urlField = card.querySelector('.url-field');
+      if (t === 'link') {
+        destField.style.display = 'none';
+        urlField.style.display = 'flex';
+      } else {
+        destField.style.display = 'flex';
+        urlField.style.display = 'none';
+      }
+      autoSave();
+    });
+  });
+
+  card.querySelector('.btn-remove').addEventListener('click', () => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(8px)';
+    card.style.transition = 'all 0.18s ease';
+    setTimeout(() => {
+      card.remove();
+      if ($buttonsContainer.querySelectorAll('.btn-card').length === 0) {
+        $buttonsContainer.innerHTML = '<div class="empty-btns">Nenhum botão adicionado ainda</div>';
+      }
+      autoSave();
+    }, 180);
+  });
+
+  card.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', autoSave);
+    el.addEventListener('change', autoSave);
+  });
+
+  $buttonsContainer.appendChild(card);
+}
+
+function collectButtons() {
+  return [...$buttonsContainer.querySelectorAll('.btn-card')].map(card => {
+    const texto = card.querySelector('.btn-text').value.trim();
+    const isLink = card.querySelector('.btn-type-opt.link-type')?.classList.contains('active');
+    if (!texto) return null;
+    if (isLink) {
+      return {
+        texto,
+        url: card.querySelector('.btn-url')?.value.trim() || '',
+        novaAba: true
+      };
+    }
+    return {
+      texto,
+      proximo: card.querySelector('.btn-dest')?.value || ''
+    };
+  }).filter(Boolean);
+}
+
+function autoSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    saveCurrentBlock();
+    renderPreview();
+  }, 800);
+}
+
+// ===== ADD / DELETE BLOCK =====
+function addBlock() {
+  let id = 'bloco_' + Date.now().toString().slice(-4);
+  bot[id] = { mensagem: '', opcoes: [] };
+  if (!startBlock) startBlock = id;
+  renderSidebar();
+  selectBlock(id);
+  saveToStorage();
+  // Focus on ID field
+  setTimeout(() => {
+    $editId.focus();
+    $editId.select();
+  }, 100);
+}
+
+function deleteBlock(id) {
+  if (id === startBlock) {
+    showToast('Não é possível deletar o bloco inicial!');
+    return;
+  }
+
+  // Find the item in the sidebar and show inline confirm
+  const item = $blocksList.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if (!item) return;
+
+  // Remove any existing confirm
+  const existing = $blocksList.querySelector('.delete-confirm');
+  if (existing) existing.remove();
+
+  const confirmEl = document.createElement('div');
+  confirmEl.className = 'delete-confirm';
+  confirmEl.innerHTML = `
+    <span>Excluir "${id}"?</span>
+    <button class="del-no">Cancelar</button>
+    <button class="del-yes">Excluir</button>
+  `;
+
+  item.after(confirmEl);
+
+  confirmEl.querySelector('.del-no').addEventListener('click', (e) => {
+    e.stopPropagation();
+    confirmEl.remove();
+  });
+
+  confirmEl.querySelector('.del-yes').addEventListener('click', (e) => {
+    e.stopPropagation();
+    confirmEl.remove();
+    delete bot[id];
+    if (currentBlockId === id) {
+      currentBlockId = null;
+      $blockEditor.classList.remove('visible');
+      $emptyState.style.display = '';
+    }
+    renderSidebar();
+    saveToStorage();
+    renderPreview();
+    showToast(`Bloco "${id}" excluído`);
+  });
+}
+
+// ===== PREVIEW =====
+let previewHistory = [];
+let chatRunning = false;
+
+function renderPreview() {
+  // Restart with current start block
+  previewHistory = [];
+  $chatMessages.innerHTML = '';
+  chatRunning = false;
+  if (startBlock && bot[startBlock]) {
+    showBotMessage(startBlock);
+  } else {
+    $chatMessages.innerHTML = '<div class="chat-end-msg">Defina um bloco inicial para ver o preview</div>';
+  }
+}
+
+function showBotMessage(blockId, userText) {
+  if (chatRunning) return;
+  chatRunning = true;
+
+  // Show user selection bubble
+  if (userText) {
+    const userBubble = document.createElement('div');
+    userBubble.className = 'bubble-user msg-wrap';
+    userBubble.textContent = userText;
+    $chatMessages.appendChild(userBubble);
+    scrollChat();
+  }
+
+  // Show typing indicator
+  const typingWrap = document.createElement('div');
+  typingWrap.className = 'msg-bot msg-wrap';
+  typingWrap.innerHTML = `
+    <div class="avatar-sm">🤖</div>
+    <div class="typing-bubble">
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+    </div>
+  `;
+  $chatMessages.appendChild(typingWrap);
+  scrollChat();
+
+  // Delay then show actual message
+  const delay = 600 + Math.min((bot[blockId]?.mensagem || '').length * 12, 1400);
+
+  setTimeout(() => {
+    typingWrap.remove();
+    const block = bot[blockId];
+    if (!block) {
+      const errWrap = document.createElement('div');
+      errWrap.className = 'chat-end-msg';
+      errWrap.textContent = `⚠️ Bloco "${blockId}" não encontrado.`;
+      $chatMessages.appendChild(errWrap);
+      chatRunning = false;
+      return;
+    }
+
+    const msgWrap = document.createElement('div');
+    msgWrap.className = 'msg-wrap';
+    msgWrap.innerHTML = `
+      <div class="msg-bot">
+        <div class="avatar-sm">🤖</div>
+        <div class="bubble-bot">${escHtml(block.mensagem || '(sem mensagem)')}</div>
+      </div>
+    `;
+    $chatMessages.appendChild(msgWrap);
+    scrollChat();
+
+    // Show options
+    setTimeout(() => {
+      if (block.opcoes && block.opcoes.length > 0) {
+        const optsWrap = document.createElement('div');
+        optsWrap.className = 'options-wrap';
+
+        block.opcoes.forEach(op => {
+          if (!op.texto) return;
+
+          if (op.url) {
+            // Link button — opens URL
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn is-link';
+            btn.textContent = op.texto;
+            btn.addEventListener('click', () => {
+              window.open(op.url, '_blank', 'noopener,noreferrer');
+            });
+            optsWrap.appendChild(btn);
+          } else {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.textContent = op.texto;
+            btn.addEventListener('click', () => {
+              optsWrap.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+              chatRunning = false;
+              if (op.proximo && bot[op.proximo]) {
+                showBotMessage(op.proximo, op.texto);
+              } else {
+                const fin = document.createElement('div');
+                fin.className = 'chat-end-msg';
+                fin.textContent = op.proximo ? `⚠️ Bloco "${op.proximo}" não existe ainda.` : '— Fim do fluxo —';
+                $chatMessages.appendChild(fin);
+                scrollChat();
+              }
+            });
+            optsWrap.appendChild(btn);
+          }
+        });
+
+        $chatMessages.appendChild(optsWrap);
+        scrollChat();
+      } else {
+        const fin = document.createElement('div');
+        fin.className = 'chat-end-msg';
+        fin.textContent = '— Fim do fluxo —';
+        $chatMessages.appendChild(fin);
+        scrollChat();
+      }
+      chatRunning = false;
+    }, 200);
+
+  }, delay);
+}
+
+function scrollChat() {
+  requestAnimationFrame(() => {
+    $chatMessages.scrollTop = $chatMessages.scrollHeight;
+  });
+}
+
+// ===== EXPORT =====
+function generateExportHTML() {
+  const botJson = JSON.stringify(bot, null, 2);
+  const nameEsc = botName.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${nameEsc}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0e0f11; --bg2: #16181c; --bg3: #1e2128; --bg4: #262a33;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --accent: #6c63ff; --accent2: #a78bfa; --accent-glow: rgba(108,99,255,0.25);
+    --text: #f0f0f3; --text2: #9499a6; --text3: #5a5f6e;
+    --green: #34d399; --radius: 10px; --radius-lg: 16px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #chat-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; height: 90vh; max-height: 700px; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--bg3); border-bottom: 1px solid var(--border); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #6c63ff, #a78bfa); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .bot-n { font-weight: 600; font-size: 14px; color: var(--text); }
+  .bot-st { font-size: 11px; color: var(--green); display: flex; align-items: center; gap: 4px; }
+  .bot-st::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 99px; }
+  .msg-wrap { display: flex; flex-direction: column; gap: 8px; animation: in 0.25s ease; }
+  @keyframes in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-bot { display: flex; align-items: flex-end; gap: 8px; }
+  .av-sm { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #6c63ff, #a78bfa); display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .bubble-b { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); border-bottom-left-radius: 4px; padding: 10px 14px; font-size: 13px; line-height: 1.55; color: var(--text); max-width: calc(100% - 40px); }
+  .bubble-u { align-self: flex-end; background: var(--accent); border-radius: var(--radius-lg); border-bottom-right-radius: 4px; padding: 8px 14px; font-size: 13px; color: #fff; max-width: 80%; }
+  .typing { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); border-bottom-left-radius: 4px; padding: 12px 16px; display: flex; gap: 4px; align-items: center; }
+  .tdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: td 1.2s ease-in-out infinite; }
+  .tdot:nth-child(2) { animation-delay: 0.2s; } .tdot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes td { 0%,100% { transform: translateY(0); opacity:.4; } 50% { transform: translateY(-4px); opacity:1; } }
+  .opts { display: flex; flex-direction: column; gap: 6px; padding-left: 34px; animation: in 0.25s ease; }
+  .opt { background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 9px 14px; font-size: 12px; font-weight: 500; color: var(--accent2); cursor: pointer; text-align: left; transition: 0.18s; display: flex; align-items: center; }
+  .opt::after { content: '→'; margin-left: auto; opacity: .4; transition: 0.18s; }
+  .opt:hover { background: rgba(108,99,255,0.12); border-color: var(--accent); color: var(--text); }
+  .opt:hover::after { opacity: 1; transform: translateX(2px); }
+  .opt:disabled { opacity: .4; cursor: default; }
+  .link-btn { color: #38bdf8 !important; border-color: rgba(56,189,248,0.3) !important; }
+  .link-btn::after { content: '↗' !important; }
+  .link-btn:hover { background: rgba(56,189,248,0.08) !important; border-color: #38bdf8 !important; }
+  .end-msg { text-align: center; font-size: 11px; color: var(--text3); padding: 8px; margin-top: 4px; }
+  .footer { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .footer span { font-size: 11px; color: var(--text3); }
+  #restart { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; color: var(--text2); font-size: 11px; cursor: pointer; transition: 0.18s; }
+  #restart:hover { background: var(--bg4); color: var(--text); }
+</style>
+</head>
+<body>
+<div id="chat-wrap">
+  <div class="topbar">
+    <div class="avatar">🤖</div>
+    <div>
+      <div class="bot-n">${nameEsc}</div>
+      <div class="bot-st">online</div>
+    </div>
+  </div>
+  <div id="messages"></div>
+  <div class="footer">
+    <span>Powered by FlowBot</span>
+    <button id="restart">↺ Reiniciar</button>
+  </div>
+</div>
+<script>
+const bot = ${botJson};
+const startBlock = ${JSON.stringify(startBlock)};
+const msgs = document.getElementById('messages');
+let running = false;
+
+function scroll() { requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; }); }
+
+function showMsg(blockId, userTxt) {
+  if (running) return;
+  running = true;
+
+  if (userTxt) {
+    const u = document.createElement('div');
+    u.className = 'bubble-u msg-wrap';
+    u.textContent = userTxt;
+    msgs.appendChild(u);
+    scroll();
+  }
+
+  const tw = document.createElement('div');
+  tw.className = 'msg-bot msg-wrap';
+  tw.innerHTML = '<div class="av-sm">🤖</div><div class="typing"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>';
+  msgs.appendChild(tw);
+  scroll();
+
+  const delay = 600 + Math.min((bot[blockId]?.mensagem || '').length * 12, 1400);
+
+  setTimeout(() => {
+    tw.remove();
+    const block = bot[blockId];
+    if (!block) {
+      const e = document.createElement('div');
+      e.className = 'end-msg';
+      e.textContent = '⚠️ Bloco "' + blockId + '" não encontrado.';
+      msgs.appendChild(e); scroll(); running = false; return;
+    }
+
+    const mw = document.createElement('div');
+    mw.className = 'msg-wrap';
+    mw.innerHTML = '<div class="msg-bot"><div class="av-sm">🤖</div><div class="bubble-b">' + escHtml(block.mensagem || '') + '</div></div>';
+    msgs.appendChild(mw); scroll();
+
+    setTimeout(() => {
+      if (block.opcoes && block.opcoes.length) {
+        const ow = document.createElement('div');
+        ow.className = 'opts';
+        block.opcoes.forEach(op => {
+          if (!op.texto) return;
+          if (op.url) {
+            const b = document.createElement('button');
+            b.className = 'opt link-btn';
+            b.textContent = op.texto;
+            b.onclick = () => window.open(op.url, '_blank', 'noopener,noreferrer');
+            ow.appendChild(b);
+          } else {
+            const b = document.createElement('button');
+            b.className = 'opt';
+            b.textContent = op.texto;
+            b.onclick = () => {
+              ow.querySelectorAll('.opt').forEach(x => x.disabled = true);
+              running = false;
+              if (op.proximo && bot[op.proximo]) {
+                showMsg(op.proximo, op.texto);
+              } else {
+                const f = document.createElement('div');
+                f.className = 'end-msg';
+                f.textContent = op.proximo ? '⚠️ Bloco "' + op.proximo + '" não existe.' : '— Fim do fluxo —';
+                msgs.appendChild(f); scroll();
+              }
+            };
+            ow.appendChild(b);
+          }
+        });
+        msgs.appendChild(ow); scroll();
+      } else {
+        const f = document.createElement('div');
+        f.className = 'end-msg';
+        f.textContent = '— Fim do fluxo —';
+        msgs.appendChild(f); scroll();
+      }
+      running = false;
+    }, 200);
+  }, delay);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('restart').onclick = () => {
+  msgs.innerHTML = ''; running = false;
+  if (startBlock && bot[startBlock]) showMsg(startBlock);
+};
+
+if (startBlock && bot[startBlock]) showMsg(startBlock);
+<\/script>
+</body>
+</html>`;
+}
+
+// ===== EVENTS =====
+function bindEvents() {
+  // Add block
+  document.getElementById('add-block-btn').addEventListener('click', addBlock);
+
+  // Add option button
+  document.getElementById('add-option-btn').addEventListener('click', () => {
+    if (!currentBlockId) return;
+    addButtonCard();
+  });
+
+  // Start toggle
+  $startToggle.addEventListener('click', () => {
+    if (!currentBlockId) return;
+    startBlock = currentBlockId;
+    $startToggle.classList.add('active');
+    renderSidebar();
+    saveToStorage();
+    renderPreview();
+  });
+
+  // Auto-save on typing
+  $editId.addEventListener('input', autoSave);
+  $editMsg.addEventListener('input', () => { autoSave(); });
+
+  // Bot name
+  $botNameInput.addEventListener('input', () => {
+    botName = $botNameInput.value.trim() || 'Meu Assistente';
+    $chatBotName.textContent = botName;
+    saveToStorage();
+  });
+
+  // Restart preview
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    saveCurrentBlock();
+    renderPreview();
+  });
+
+  // Export
+  document.getElementById('export-btn').addEventListener('click', () => {
+    saveCurrentBlock();
+    const html = generateExportHTML();
+    document.getElementById('export-code').textContent = html;
+    document.getElementById('modal-overlay').classList.add('visible');
+  });
+
+  document.getElementById('modal-close').addEventListener('click', () => {
+    document.getElementById('modal-overlay').classList.remove('visible');
+  });
+
+  document.getElementById('modal-overlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('visible');
+  });
+
+  document.getElementById('copy-code-btn').addEventListener('click', () => {
+    const code = document.getElementById('export-code').textContent;
+    navigator.clipboard.writeText(code).then(() => showToast('Código copiado!'));
+  });
+
+  document.getElementById('download-btn').addEventListener('click', () => {
+    const code = document.getElementById('export-code').textContent;
+    const blob = new Blob([code], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (botName.replace(/\s+/g, '-').toLowerCase() || 'chatbot') + '.html';
+    a.click();
+    showToast('Download iniciado!');
+  });
+
+  // JSON view
+  document.getElementById('json-view-btn').addEventListener('click', () => {
+    saveCurrentBlock();
+    document.getElementById('json-code').textContent = JSON.stringify({ botName, startBlock, bot }, null, 2);
+    document.getElementById('json-modal-overlay').classList.add('visible');
+  });
+
+  document.getElementById('json-modal-close').addEventListener('click', () => {
+    document.getElementById('json-modal-overlay').classList.remove('visible');
+  });
+
+  document.getElementById('json-modal-overlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('visible');
+  });
+
+  document.getElementById('copy-json-btn').addEventListener('click', () => {
+    navigator.clipboard.writeText(document.getElementById('json-code').textContent)
+      .then(() => showToast('JSON copiado!'));
+  });
+
+  // Keyboard shortcut: Ctrl+S
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      saveCurrentBlock();
+      renderPreview();
+      showToast('Salvo!');
+    }
+  });
+
+  // ===== BOT MANAGER =====
+  document.getElementById('bots-btn').addEventListener('click', () => {
+    document.getElementById('bots-modal-overlay').classList.add('visible');
+    renderBotSelector();
+  });
+
+  document.getElementById('bots-modal-close').addEventListener('click', () => {
+    document.getElementById('bots-modal-overlay').classList.remove('visible');
+  });
+
+  document.getElementById('bots-modal-overlay').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('visible');
+  });
+
+  document.getElementById('new-bot-btn').addEventListener('click', createNewBot);
+
+  document.getElementById('import-json-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) importBotJson(file);
+    e.target.value = ''; // reset so same file can be re-imported
+  });
+}
+
+// ===== RESPONSIVE / MOBILE =====
+const MOBILE_BP = 720;
+
+function isMobile() { return window.innerWidth <= MOBILE_BP; }
+
+// Elementos mobile
+const $bottomNav    = document.getElementById('bottom-nav');
+const $drawerOverlay = document.getElementById('drawer-overlay');
+const $menuBtn      = document.getElementById('menu-btn');
+const $sidebar      = document.getElementById('sidebar');
+const $previewPanel = document.getElementById('preview-panel');
+
+function applyLayout() {
+  if (isMobile()) {
+    $bottomNav.style.display = 'flex';
+    $menuBtn.style.display   = 'flex';
+  } else {
+    $bottomNav.style.display  = 'none';
+    $menuBtn.style.display    = 'none';
+    // Garante que sidebar e preview fiquem visíveis no desktop
+    $sidebar.classList.remove('drawer-open');
+    $drawerOverlay.classList.remove('visible');
+    $previewPanel.classList.remove('sheet-open');
+    setActiveMobilePanel('editor'); // reset badges
+  }
+}
+
+// Painel ativo no mobile: 'blocks' | 'editor' | 'preview' | 'export'
+let activeMobilePanel = 'editor';
+
+function setActiveMobilePanel(panel) {
+  activeMobilePanel = panel;
+
+  // Atualiza botões do bottom nav
+  document.querySelectorAll('.bnav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.panel === panel);
+  });
+
+  if (!isMobile()) return;
+
+  // Fecha drawer e preview por padrão
+  $sidebar.classList.remove('drawer-open');
+  $drawerOverlay.classList.remove('visible');
+  $previewPanel.classList.remove('sheet-open');
+
+  if (panel === 'blocks') {
+    $sidebar.classList.add('drawer-open');
+    $drawerOverlay.classList.add('visible');
+  } else if (panel === 'preview') {
+    $previewPanel.classList.add('sheet-open');
+  } else if (panel === 'export') {
+    // Aciona o export normal
+    saveCurrentBlock();
+    const html = generateExportHTML();
+    document.getElementById('export-code').textContent = html;
+    document.getElementById('modal-overlay').classList.add('visible');
+    // Volta pro editor no bottom nav visualmente
+    setActiveMobilePanel('editor');
+  }
+}
+
+// Fechar drawer ao clicar no overlay
+$drawerOverlay.addEventListener('click', () => {
+  $sidebar.classList.remove('drawer-open');
+  $drawerOverlay.classList.remove('visible');
+  setActiveMobilePanel('editor');
+});
+
+// Botão hambúrguer na topbar
+$menuBtn.addEventListener('click', () => {
+  const isOpen = $sidebar.classList.contains('drawer-open');
+  if (isOpen) {
+    setActiveMobilePanel('editor');
+  } else {
+    setActiveMobilePanel('blocks');
+  }
+});
+
+// Bottom nav cliques
+document.querySelectorAll('.bnav-btn').forEach(btn => {
+  btn.addEventListener('click', () => setActiveMobilePanel(btn.dataset.panel));
+});
+
+// Quando seleciona um bloco no mobile, vai pro editor automaticamente
+const _origSelectBlock = selectBlock;
+window._selectBlockMobile = function(id) {
+  _origSelectBlock(id);
+  if (isMobile()) {
+    setTimeout(() => setActiveMobilePanel('editor'), 80);
+  }
+};
+
+// Patch selectBlock to auto-close drawer on mobile
+// (override the event binding in renderSidebar)
+window._mobileAutoClose = function() {
+  if (isMobile()) setActiveMobilePanel('editor');
+};
+
+// Fechar preview sheet com botão restart (já existente) no mobile — sem mudanças
+// Adiciona botão "Fechar" no topo do preview panel no mobile
+(function addMobilePreviewClose() {
+  const header = $previewPanel.querySelector('.preview-header');
+  if (!header) return;
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'icon-btn';
+  closeBtn.id = 'preview-close-mobile';
+  closeBtn.title = 'Fechar preview';
+  closeBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+  </svg>`;
+  closeBtn.addEventListener('click', () => setActiveMobilePanel('editor'));
+  header.querySelector('.preview-header-btns').prepend(closeBtn);
+})();
+
+// Escuta resize para trocar layout
+window.addEventListener('resize', debounce(applyLayout, 120));
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+// Aplica layout inicial
+applyLayout();
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+let toastTimer;
+function showToast(msg) {
+  $toastMsg.textContent = msg;
+  $toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $toast.classList.remove('show'), 2200);
+}
+
+// ===== START =====
+init().catch(console.error);
+</script>
+</body>
+</html>
